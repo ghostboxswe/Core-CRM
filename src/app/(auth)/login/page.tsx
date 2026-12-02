@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getCurrentProfile } from "@/lib/supabase/server";
+import { needsAgentOnboarding } from "@/lib/onboarding";
 import { fetchSystemSettings } from "@/lib/system-settings";
 import { LoginForm } from "@/components/auth/login-form";
 import { BrandLogo } from "@/components/layout/brand-logo";
@@ -13,11 +14,20 @@ export default async function LoginPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (user) redirect("/dashboard");
 
   const params = await searchParams;
   const maintenance = params.maintenance === "1";
   const settings = await fetchSystemSettings();
+
+  if (user) {
+    const profile = await getCurrentProfile();
+    const blockedByMaintenance =
+      settings?.maintenance_mode && profile?.role !== "admin";
+    if (profile?.status === "active" && !blockedByMaintenance) {
+      redirect(needsAgentOnboarding(profile) ? "/onboarding" : "/dashboard");
+    }
+    // Inactive or maintenance-blocked users stay on the login page.
+  }
   const companyName = settings?.company_name ?? "Core Support Peer Solutions";
   const tagline =
     settings?.company_tagline ??

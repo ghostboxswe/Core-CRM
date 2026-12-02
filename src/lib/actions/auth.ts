@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, getCurrentProfile, requireProfile } from "@/lib/supabase/server";
 import { needsAgentOnboarding } from "@/lib/onboarding";
+import { fetchSystemSettings } from "@/lib/system-settings";
 import { logActivity } from "@/lib/actions/shared";
 
 export async function signIn(formData: FormData) {
@@ -15,7 +16,27 @@ export async function signIn(formData: FormData) {
   if (error) return { error: error.message };
 
   const profile = await getCurrentProfile();
-  if (profile && needsAgentOnboarding(profile)) {
+  if (!profile) {
+    await supabase.auth.signOut();
+    return { error: "No profile found for this account. Contact your administrator." };
+  }
+
+  if (profile.status !== "active") {
+    await supabase.auth.signOut();
+    return { error: "Your account is inactive. Contact your administrator." };
+  }
+
+  const settings = await fetchSystemSettings();
+  if (settings?.maintenance_mode && profile.role !== "admin") {
+    await supabase.auth.signOut();
+    return {
+      error:
+        settings.maintenance_message ??
+        "System is in maintenance mode. Only administrators can sign in.",
+    };
+  }
+
+  if (needsAgentOnboarding(profile)) {
     redirect("/onboarding");
   }
 

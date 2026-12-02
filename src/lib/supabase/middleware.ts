@@ -53,11 +53,9 @@ export async function updateSession(request: NextRequest, csp?: CspContext) {
     return NextResponse.redirect(url);
   }
 
-  if (user && isAuthRoute && !request.nextUrl.pathname.startsWith("/auth/callback")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
-  }
+  // Authenticated users on /login are handled by the login page itself,
+  // which redirects based on profile status (active, maintenance, onboarding)
+  // — bouncing them here unconditionally causes redirect loops for blocked users.
 
   return supabaseResponse;
 }
