@@ -1,0 +1,72 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient, getCurrentProfile, requireProfile } from "@/lib/supabase/server";
+import { needsAgentOnboarding } from "@/lib/onboarding";
+import { logActivity } from "@/lib/actions/shared";
+
+export async function signIn(formData: FormData) {
+  const supabase = await createClient();
+  const email = String(formData.get("email"));
+  const password = String(formData.get("password"));
+
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { error: error.message };
+
+  const profile = await getCurrentProfile();
+  if (profile && needsAgentOnboarding(profile)) {
+    redirect("/onboarding");
+  }
+
+  redirect("/dashboard");
+}
+
+export async function completeAgentOnboarding(data: {
+  first_name: string;
+  last_name: string;
+  phone?: string;
+  password: string;
+}) {
+  const supabase = await createClient();
+  const profile = await requireProfile();
+
+  if (profile.role !== "agent") {
+    return { error: "Onboarding is only required for agents" };
+  }
+
+  const first_name = data.first_name.trim();
+  const last_name = data.last_name.trim();
+  const password = data.password;
+  if (!first_name || !last_name) {
+    return { error: "First and last name are required" };
+  }
+  if (password.length < 8) {
+    return { error: "Password must be at least 8 characters" };
+  }
+
+  const { error: passwordError } = await supabase.auth.updateUser({ password });
+  if (passwordError) return { error: passwordError.message };
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      first_name,
+      last_name,
+      phone: data.phone?.trim() || null,
+      onboarding_completed_at: new Date().toISOString(),
+    })
+    .eq("id", profile.id);
+
+  if (error) return { error: error.message };
+
+  await logActivity("profile", profile.id, "onboarding_completed");
+  revalidatePath("/dashboard");
+  revalidatePath("/onboarding");
+  redirect("/dashboard");
+}
+
+export async function signOut() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+}

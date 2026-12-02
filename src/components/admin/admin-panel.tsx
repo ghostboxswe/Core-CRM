@@ -8,7 +8,7 @@ import {
   sendAgentOnboarding,
   setAgentTempPassword,
   updateProfile,
-} from "@/lib/actions/crm";
+} from "@/lib/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";

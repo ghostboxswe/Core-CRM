@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
     "import:spreadsheet": "node scripts/import-spreadsheet.mjs",
     "setup:check": "node scripts/setup-check.mjs",
     "setup:env": "node scripts/configure-env.mjs",
@@ -53,6 +54,7 @@
     "eslint-config-next": "16.2.11",
     "pg": "^8.22.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

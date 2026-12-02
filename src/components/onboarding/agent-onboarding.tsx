@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { completeAgentOnboarding } from "@/lib/actions/crm";
+import { completeAgentOnboarding } from "@/lib/actions/auth";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

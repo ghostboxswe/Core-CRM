@@ -17,7 +17,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { updateDealStage } from "@/lib/actions/crm";
+import { updateDealStage } from "@/lib/actions/deals";
 import { Badge } from "@/components/ui/badge";
 import { DEAL_STAGES, getStageColor, getStageLabel } from "@/types/database";
 import type { Deal, DealStage } from "@/types/database";

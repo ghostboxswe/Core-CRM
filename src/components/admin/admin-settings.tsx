@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { exportAllData, updateSystemSettings } from "@/lib/actions/crm";
+import { exportAllData, updateSystemSettings } from "@/lib/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";

@@ -4,10 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   createDeal,
-  createOrganization,
   setDealContact,
   updateDeal,
-} from "@/lib/actions/crm";
+} from "@/lib/actions/deals";
+import { createOrganization } from "@/lib/actions/contacts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

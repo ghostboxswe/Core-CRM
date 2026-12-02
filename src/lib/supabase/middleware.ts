@@ -1,8 +1,22 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request });
+export interface CspContext {
+  nonce: string;
+  header: string;
+}
+
+export async function updateSession(request: NextRequest, csp?: CspContext) {
+  const next = () =>
+    NextResponse.next({
+      request: {
+        headers: csp
+          ? withCspHeaders(request.headers, csp)
+          : request.headers,
+      },
+    });
+
+  let supabaseResponse = next();
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -16,7 +30,7 @@ export async function updateSession(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
-          supabaseResponse = NextResponse.next({ request });
+          supabaseResponse = next();
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
           );
@@ -46,4 +60,11 @@ export async function updateSession(request: NextRequest) {
   }
 
   return supabaseResponse;
+}
+
+function withCspHeaders(headers: Headers, csp: CspContext) {
+  const forwarded = new Headers(headers);
+  forwarded.set("x-nonce", csp.nonce);
+  forwarded.set("Content-Security-Policy", csp.header);
+  return forwarded;
 }

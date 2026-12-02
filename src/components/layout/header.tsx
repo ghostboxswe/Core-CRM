@@ -1,6 +1,6 @@
 "use client";
 
-import { signOut } from "@/lib/actions/crm";
+import { signOut } from "@/lib/actions/auth";
 import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
