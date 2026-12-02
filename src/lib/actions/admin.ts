@@ -115,7 +115,12 @@ export async function sendAgentOnboarding(id: string) {
     });
     revalidatePath("/admin");
     revalidatePath("/onboarding");
-    return { success: true, emailed: true, method: delivery.method };
+    return {
+      success: true,
+      emailed: true,
+      method: delivery.method,
+      link: delivery.link,
+    };
   }
 
   await logActivity("profile", id, "onboarding_sent", {

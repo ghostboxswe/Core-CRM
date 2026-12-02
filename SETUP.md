@@ -157,6 +157,7 @@ On each team member's phone:
 | Maintenance mode blocks login | Sign in as admin, or disable in Admin panel / SQL: `UPDATE system_settings SET maintenance_mode = false` |
 | Import finds no profiles | Run `npm run setup:team` first |
 | Blank page after deploy | Check Vercel env vars; confirm Supabase URL in redirect settings |
+| Onboarding emails "sent" but never arrive | Supabase's built-in email is rate-limited (~3-4/hr) and low-deliverability. Set `RESEND_API_KEY` + `RESEND_FROM_EMAIL` (verified domain at resend.com/domains) in Vercel env, or configure custom SMTP in Supabase → Authentication → SMTP. Until then, use the "Copy link" button on the success toast to share the onboarding link manually |
 
 ---
 

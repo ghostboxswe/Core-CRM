@@ -205,7 +205,24 @@ export function AdminPanel({
     } else if ("emailed" in result && result.emailed) {
       const via =
         "method" in result && result.method === "resend" ? " via Resend" : "";
-      toast.success(`Onboarding email sent to ${name}${via}`);
+      const manualLink = "link" in result ? result.link : undefined;
+      toast.success(
+        `Onboarding email sent to ${name}${via}. If it doesn't arrive, share the link manually.`,
+        manualLink
+          ? {
+              duration: 10000,
+              action: {
+                label: "Copy link",
+                onClick: () => {
+                  navigator.clipboard
+                    .writeText(manualLink)
+                    .then(() => toast.success("Onboarding link copied"))
+                    .catch(() => toast.error("Could not copy link"));
+                },
+              },
+            }
+          : undefined
+      );
       router.refresh();
     } else if ("link" in result && result.link) {
       setLinkDialog({

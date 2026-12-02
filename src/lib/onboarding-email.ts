@@ -3,7 +3,7 @@ import { getAuthCallbackUrl, getRequestAppUrl } from "@/lib/app-url";
 import { fetchSystemSettings } from "@/lib/system-settings";
 
 export type OnboardingEmailResult =
-  | { ok: true; method: "supabase" | "resend" }
+  | { ok: true; method: "supabase" | "resend"; link: string }
   | {
       ok: false;
       link: string;
@@ -119,7 +119,7 @@ export async function deliverOnboardingEmail(
 
   const resendResult = await sendViaResend(email, subject, html);
   if (resendResult.ok) {
-    return { ok: true, method: "resend" };
+    return { ok: true, method: "resend", link: actionLink };
   }
 
   // When Resend is configured, don't fall back to Supabase OTP (rate-limited).
@@ -143,7 +143,7 @@ export async function deliverOnboardingEmail(
   });
 
   if (!otpError) {
-    return { ok: true, method: "supabase" };
+    return { ok: true, method: "supabase", link: actionLink };
   }
 
   let reason = otpError.message;
