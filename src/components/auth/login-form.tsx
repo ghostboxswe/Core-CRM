@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { signIn } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,6 +52,14 @@ export function LoginForm() {
           placeholder="••••••••"
           className="h-11 border-brand-charcoal bg-brand-navy text-white placeholder:text-muted-foreground focus-visible:ring-brand-teal"
         />
+        <div className="text-right">
+          <Link
+            href="/forgot-password"
+            className="text-xs text-brand-teal-muted hover:text-brand-teal"
+          >
+            Forgot password?
+          </Link>
+        </div>
       </div>
       {error && (
         <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400">

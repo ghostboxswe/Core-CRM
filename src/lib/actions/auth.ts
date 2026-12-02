@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient, getCurrentProfile, requireProfile } from "@/lib/supabase/server";
 import { needsAgentOnboarding } from "@/lib/onboarding";
 import { fetchSystemSettings } from "@/lib/system-settings";
+import { getRequestAppUrl } from "@/lib/app-url";
 import { logActivity } from "@/lib/actions/shared";
 
 export async function signIn(formData: FormData) {
@@ -90,4 +91,36 @@ export async function completeAgentOnboarding(data: {
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+}
+
+export async function requestPasswordReset(email: string) {
+  const supabase = await createClient();
+  const appUrl = await getRequestAppUrl();
+  const redirectTo = `${appUrl}/auth/callback?next=${encodeURIComponent("/reset-password")}`;
+
+  const { error } = await supabase.auth.resetPasswordForEmail(
+    email.trim().toLowerCase(),
+    { redirectTo }
+  );
+  if (error) return { error: error.message };
+  return { success: true as const };
+}
+
+export async function updatePassword(password: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "Your reset link has expired. Request a new one." };
+  }
+  if (password.length < 8) {
+    return { error: "Password must be at least 8 characters" };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: error.message };
+
+  redirect("/dashboard");
 }
