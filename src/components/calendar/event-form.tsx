@@ -1,0 +1,106 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createCalendarEvent } from "@/lib/actions/crm";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { toast } from "sonner";
+
+type Agent = { id: string; first_name: string; last_name: string };
+
+export function EventForm({
+  agents,
+  defaultAgentId,
+}: {
+  agents: Agent[];
+  defaultAgentId?: string;
+}) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [agentId, setAgentId] = useState(defaultAgentId ?? "");
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setLoading(true);
+    const fd = new FormData(e.currentTarget);
+    const startDate = String(fd.get("start_date"));
+    const startTime = String(fd.get("start_time") || "09:00");
+    const endDate = String(fd.get("end_date") || startDate);
+    const endTime = String(fd.get("end_time") || "10:00");
+
+    const result = await createCalendarEvent({
+      title: String(fd.get("title")),
+      start_at: new Date(`${startDate}T${startTime}`).toISOString(),
+      end_at: new Date(`${endDate}T${endTime}`).toISOString(),
+      agent_id: agentId,
+      notes: String(fd.get("notes") || "") || undefined,
+    });
+
+    if (result.error) toast.error(result.error);
+    else {
+      toast.success("Event created");
+      router.refresh();
+      (e.target as HTMLFormElement).reset();
+    }
+    setLoading(false);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="title">Event Title</Label>
+        <Input id="title" name="title" required placeholder="Demo with client" className="h-11" />
+      </div>
+      <div className="space-y-2">
+        <Label>Agent</Label>
+        <Select value={agentId} onValueChange={(v) => v && setAgentId(v)}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Select agent" />
+          </SelectTrigger>
+          <SelectContent>
+            {agents.map((a) => (
+              <SelectItem key={a.id} value={a.id}>
+                {a.first_name} {a.last_name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="start_date">Start Date</Label>
+          <Input id="start_date" name="start_date" type="date" required className="h-11" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="start_time">Start Time</Label>
+          <Input id="start_time" name="start_time" type="time" defaultValue="09:00" className="h-11" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="end_date">End Date</Label>
+          <Input id="end_date" name="end_date" type="date" className="h-11" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="end_time">End Time</Label>
+          <Input id="end_time" name="end_time" type="time" defaultValue="10:00" className="h-11" />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="notes">Notes</Label>
+        <Textarea id="notes" name="notes" rows={2} />
+      </div>
+      <Button type="submit" disabled={loading} className="h-11">
+        {loading ? "Saving..." : "Add Event"}
+      </Button>
+    </form>
+  );
+}

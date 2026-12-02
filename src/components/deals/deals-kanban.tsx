@@ -1,0 +1,161 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  useDroppable,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { updateDealStage } from "@/lib/actions/crm";
+import { Badge } from "@/components/ui/badge";
+import { DEAL_STAGES, getStageColor, getStageLabel } from "@/types/database";
+import type { Deal, DealStage } from "@/types/database";
+import { toast } from "sonner";
+
+function DealCard({ deal }: { deal: Deal }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } =
+    useSortable({ id: deal.id, data: { stage: deal.stage } });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className="cursor-grab rounded-lg border border-border bg-card p-3 shadow-sm active:cursor-grabbing"
+    >
+      <Link
+        href={`/deals/${deal.id}`}
+        className="block"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <p className="font-medium text-foreground">{deal.organization?.name}</p>
+        <p className="text-xs text-muted-foreground">{deal.organization?.state}</p>
+        {deal.next_step && (
+          <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
+            {deal.next_step}
+          </p>
+        )}
+      </Link>
+    </div>
+  );
+}
+
+function StageColumn({
+  stage,
+  deals,
+}: {
+  stage: (typeof DEAL_STAGES)[number];
+  deals: Deal[];
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: stage.value });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`flex w-72 shrink-0 flex-col rounded-xl border bg-muted/40 ${
+        isOver ? "border-brand-teal ring-2 ring-brand-teal/20" : "border-border"
+      }`}
+    >
+      <div className="flex items-center justify-between border-b border-border p-3">
+        <Badge className={getStageColor(stage.value)}>{stage.label}</Badge>
+        <span className="text-sm font-medium text-muted-foreground">{deals.length}</span>
+      </div>
+      <SortableContext
+        items={deals.map((d) => d.id)}
+        strategy={verticalListSortingStrategy}
+      >
+        <div className="flex min-h-[200px] flex-1 flex-col gap-2 p-2">
+          {deals.map((deal) => (
+            <DealCard key={deal.id} deal={deal} />
+          ))}
+        </div>
+      </SortableContext>
+    </div>
+  );
+}
+
+export function DealsKanban({ deals }: { deals: Deal[] }) {
+  const [items, setItems] = useState(deals);
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
+  );
+
+  const byStage = DEAL_STAGES.reduce(
+    (acc, stage) => {
+      acc[stage.value] = items.filter((d) => d.stage === stage.value);
+      return acc;
+    },
+    {} as Record<DealStage, Deal[]>
+  );
+
+  async function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    setActiveId(null);
+    if (!over) return;
+
+    const dealId = active.id as string;
+    const newStage = over.id as DealStage;
+    if (!DEAL_STAGES.some((s) => s.value === newStage)) return;
+
+    const deal = items.find((d) => d.id === dealId);
+    if (!deal || deal.stage === newStage) return;
+
+    setItems((prev) =>
+      prev.map((d) => (d.id === dealId ? { ...d, stage: newStage } : d))
+    );
+
+    const result = await updateDealStage(dealId, newStage);
+    if ("error" in result && result.error) {
+      toast.error(result.error);
+      setItems(deals);
+    } else {
+      toast.success(`Moved to ${getStageLabel(newStage)}`);
+    }
+  }
+
+  const activeDeal = activeId ? items.find((d) => d.id === activeId) : null;
+
+  return (
+    <DndContext
+      sensors={sensors}
+      onDragStart={(e) => setActiveId(e.active.id as string)}
+      onDragEnd={handleDragEnd}
+    >
+      <div className="flex gap-4 overflow-x-auto pb-4">
+        {DEAL_STAGES.map((stage) => (
+          <StageColumn
+            key={stage.value}
+            stage={stage}
+            deals={byStage[stage.value]}
+          />
+        ))}
+      </div>
+      <DragOverlay>
+        {activeDeal ? (
+          <div className="rounded-lg border border-brand-teal bg-card p-3 shadow-lg">
+            <p className="font-medium">{activeDeal.organization?.name}</p>
+          </div>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
+  );
+}

@@ -1,0 +1,24 @@
+{
+  "name": "Core Support Peer Solutions CRM",
+  "short_name": "Core Support",
+  "description": "Professional CRM for Core Support Peer Solutions sales team",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#09101d",
+  "theme_color": "#09101d",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
