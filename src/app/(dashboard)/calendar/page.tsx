@@ -4,16 +4,11 @@ import { CalendarSection } from "@/components/calendar/calendar-section";
 export default async function CalendarPage() {
   const supabase = await createClient();
   const profile = await getCurrentProfile();
-  const isAdmin = profile?.role === "admin";
 
-  let eventsQuery = supabase
+  const eventsQuery = supabase
     .from("calendar_events")
     .select("*")
     .order("start_at", { ascending: true });
-
-  if (!isAdmin && profile) {
-    eventsQuery = eventsQuery.eq("agent_id", profile.id);
-  }
 
   const [{ data: events }, { data: agents }] = await Promise.all([
     eventsQuery,

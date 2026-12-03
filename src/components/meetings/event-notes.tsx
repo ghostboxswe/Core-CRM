@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ListTodo } from "lucide-react";
+import { ListTodo, FileText } from "lucide-react";
 import { createEventNote, deleteEventNote } from "@/lib/actions/notes";
 import { createTask } from "@/lib/actions/tasks";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,11 @@ import type { EventNote } from "@/types/database";
 import { formatDate } from "@/lib/utils";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
+
+const RECAP_TEMPLATE = `Attendees:
+Discussed:
+Decisions:
+Next steps:`;
 
 export function EventNotes({
   eventId,
@@ -138,7 +143,7 @@ export function EventNotes({
           })}
         </ul>
       )}
-      <form onSubmit={handleAdd} className="flex gap-2">
+      <form onSubmit={handleAdd} className="space-y-2">
         <Textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
@@ -146,14 +151,23 @@ export function EventNotes({
           placeholder="Add agenda item or recap..."
           className="min-h-0 flex-1 resize-none text-sm"
         />
-        <Button
-          type="submit"
-          size="sm"
-          disabled={loading || !body.trim()}
-          className="self-end"
-        >
-          Add
-        </Button>
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setBody((b) => (b ? `${b}\n\n${RECAP_TEMPLATE}` : RECAP_TEMPLATE))}
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-brand-teal"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            Recap template
+          </button>
+          <Button
+            type="submit"
+            size="sm"
+            disabled={loading || !body.trim()}
+          >
+            Add
+          </Button>
+        </div>
       </form>
     </div>
   );

@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createCalendarEvent } from "@/lib/actions/calendar";
+import {
+  createCalendarEvent,
+  type Recurrence,
+} from "@/lib/actions/calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,6 +44,8 @@ export function EventForm({
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [agentId, setAgentId] = useState(defaultAgentId ?? "");
+  const [recurrence, setRecurrence] = useState<Recurrence>("none");
+  const [isTeamEvent, setIsTeamEvent] = useState(false);
 
   const start = new Date(initialStart);
   if (start.getHours() === 0 && start.getMinutes() === 0) {
@@ -67,6 +72,8 @@ export function EventForm({
       end_at: new Date(`${endDate}T${endTime}`).toISOString(),
       agent_id: agentId,
       notes: String(fd.get("notes") || "") || undefined,
+      recurrence,
+      is_team_event: isTeamEvent,
     });
 
     if (result.error) toast.error(result.error);
@@ -115,6 +122,36 @@ export function EventForm({
         <div className="space-y-2">
           <Label htmlFor="end_time">End Time</Label>
           <Input id="end_time" name="end_time" type="time" defaultValue={defaultEndTime} className="h-11" />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label>Repeat</Label>
+          <Select
+            value={recurrence}
+            onValueChange={(v) => v && setRecurrence(v as Recurrence)}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Does not repeat</SelectItem>
+              <SelectItem value="weekly">Weekly</SelectItem>
+              <SelectItem value="biweekly">Every 2 weeks</SelectItem>
+              <SelectItem value="monthly">Monthly</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-end pb-1">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={isTeamEvent}
+              onChange={(e) => setIsTeamEvent(e.target.checked)}
+              className="h-4 w-4 accent-brand-teal"
+            />
+            Team event (visible to everyone)
+          </label>
         </div>
       </div>
       <div className="space-y-2">

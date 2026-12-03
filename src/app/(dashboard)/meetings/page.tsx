@@ -17,7 +17,7 @@ export default async function MeetingsPage() {
   const { data: events } = await supabase
     .from("calendar_events")
     .select(
-      "id, title, start_at, end_at, agent_id, deal_id, deal:deals(organization:organizations(name))"
+      "id, title, start_at, end_at, agent_id, deal_id, is_team_event, series_id, notes, deal:deals(organization:organizations(name))"
     )
     .gte("start_at", monday.toISOString())
     .lt("start_at", sunday.toISOString())
@@ -59,6 +59,9 @@ export default async function MeetingsPage() {
     agent_id: e.agent_id,
     agent_name: agentNames.get(e.agent_id) ?? "Unknown",
     deal_id: e.deal_id,
+    is_team_event: e.is_team_event ?? false,
+    series_id: e.series_id ?? null,
+    event_notes_text: e.notes ?? null,
     deal_name:
       (e.deal as { organization?: { name?: string } } | null)
         ?.organization?.name ?? null,

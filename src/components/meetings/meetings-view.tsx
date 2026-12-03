@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EventNotes } from "@/components/meetings/event-notes";
+import { OutcomeLogger } from "@/components/meetings/outcome-logger";
+import { EventManage } from "@/components/meetings/event-manage";
 import type { EventNote } from "@/types/database";
 
 type MeetingEvent = {
@@ -15,6 +17,9 @@ type MeetingEvent = {
   agent_name: string;
   deal_id: string | null;
   deal_name: string | null;
+  is_team_event: boolean;
+  series_id: string | null;
+  event_notes_text: string | null;
   notes: EventNote[];
 };
 
@@ -100,16 +105,37 @@ export function MeetingsView({
                         {isAdmin && ` · ${e.agent_name}`}
                       </p>
                     </div>
-                    {e.deal_id && (
-                      <Link href={`/deals/${e.deal_id}`}>
-                        <Badge variant="outline" className="shrink-0">
-                          {e.deal_name ?? "Deal"}
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {(e.agent_id === currentUserId || isAdmin) && (
+                        <EventManage
+                          event={{
+                            id: e.id,
+                            title: e.title,
+                            start_at: e.start_at,
+                            end_at: e.end_at,
+                            notes: e.event_notes_text,
+                            series_id: e.series_id,
+                            is_team_event: e.is_team_event,
+                          }}
+                        />
+                      )}
+                      {e.is_team_event && (
+                        <Badge className="bg-brand-teal/15 text-brand-teal">
+                          Team
                         </Badge>
-                      </Link>
-                    )}
+                      )}
+                      {e.deal_id && (
+                        <Link href={`/deals/${e.deal_id}`}>
+                          <Badge variant="outline">
+                            {e.deal_name ?? "Deal"}
+                          </Badge>
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent>
+                  <OutcomeLogger eventId={e.id} hasDeal={!!e.deal_id} />
                   <EventNotes
                     eventId={e.id}
                     notes={e.notes}
