@@ -76,6 +76,8 @@ function describe(entry: ActivityLog) {
         : `updated a ${label}`;
     case "converted":
       return "converted a lead to a deal";
+    case "call_logged":
+      return "logged a call";
     case "deleted":
       return `deleted a ${label}`;
     case "onboarding_sent":

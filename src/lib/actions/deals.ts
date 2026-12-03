@@ -74,6 +74,42 @@ export async function updateDealStage(id: string, stage: DealStage) {
   return updateDeal(id, { stage });
 }
 
+export async function logDealCall(
+  dealId: string,
+  data: {
+    outcome: string;
+    note: string;
+    timestampLabel: string;
+    next_step?: string;
+    next_step_due?: string;
+  }
+) {
+  const supabase = await createClient();
+  const { data: deal, error: fetchError } = await supabase
+    .from("deals")
+    .select("notes")
+    .eq("id", dealId)
+    .single();
+  if (fetchError || !deal) return { error: "Deal not found" };
+
+  const block = `\n\n— Call logged ${data.timestampLabel} (${data.outcome}) —\n${data.note}`;
+  const update: Record<string, unknown> = {
+    notes: `${deal.notes ?? ""}${block}`,
+    last_contacted: new Date().toISOString().slice(0, 10),
+  };
+  if (data.next_step) update.next_step = data.next_step;
+  if (data.next_step_due) update.next_step_due = data.next_step_due;
+
+  const { error } = await supabase.from("deals").update(update).eq("id", dealId);
+  if (error) return { error: error.message };
+
+  await logActivity("deal", dealId, "call_logged", { outcome: data.outcome });
+  revalidatePath(`/deals/${dealId}`);
+  revalidatePath("/deals");
+  revalidatePath("/dashboard");
+  return { success: true };
+}
+
 export async function setDealContact(
   dealId: string,
   contactId: string,

@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DealForm } from "@/components/deals/deal-form";
+import { LogCallButton } from "@/components/deals/log-call-button";
 import { getStageColor, getStageLabel, type DealContact } from "@/types/database";
 import { formatDate } from "@/lib/utils";
 import { ArrowLeft, Mail, Phone } from "lucide-react";
@@ -63,6 +64,7 @@ export default async function DealDetailPage({
             {deal.organization?.state} · {deal.organization?.employee_size}
           </p>
         </div>
+        <LogCallButton dealId={deal.id} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
