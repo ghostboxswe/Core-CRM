@@ -92,6 +92,16 @@ export interface DealNote {
   author?: Profile;
 }
 
+export interface EventNote {
+  id: string;
+  event_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
+  author?: Profile;
+}
+
 export interface Task {
   id: string;
   description: string;

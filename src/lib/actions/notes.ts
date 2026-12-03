@@ -48,6 +48,41 @@ export async function deleteDealNote(noteId: string, dealId: string) {
   return { success: true };
 }
 
+export async function createEventNote(eventId: string, body: string) {
+  const trimmed = body.trim();
+  if (!trimmed) return { error: "Note cannot be empty" };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Not authenticated" };
+
+  const { error } = await supabase.from("event_notes").insert({
+    event_id: eventId,
+    author_id: user.id,
+    body: trimmed,
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath("/meetings");
+  revalidatePath("/calendar");
+  return { success: true };
+}
+
+export async function deleteEventNote(noteId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("event_notes")
+    .delete()
+    .eq("id", noteId);
+  if (error) return { error: error.message };
+
+  revalidatePath("/meetings");
+  revalidatePath("/calendar");
+  return { success: true };
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function getDailyNote(date: string) {

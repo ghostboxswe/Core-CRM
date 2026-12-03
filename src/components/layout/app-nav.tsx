@@ -12,6 +12,7 @@ import {
   Settings,
   Shield,
   Activity,
+  Presentation,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/layout/brand-logo";
@@ -25,6 +26,7 @@ const navItems = [
   { href: "/calendar", label: "Calendar", icon: Calendar },
   { href: "/leads", label: "Leads", icon: UserPlus },
   { href: "/activity", label: "Activity", icon: Activity },
+  { href: "/meetings", label: "Meetings", icon: Presentation },
 ];
 
 export function Sidebar({ profile }: { profile: Profile }) {
