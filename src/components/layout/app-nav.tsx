@@ -11,6 +11,7 @@ import {
   UserPlus,
   Settings,
   Shield,
+  Activity,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/layout/brand-logo";
@@ -23,6 +24,7 @@ const navItems = [
   { href: "/tasks", label: "Tasks", icon: CheckSquare },
   { href: "/calendar", label: "Calendar", icon: Calendar },
   { href: "/leads", label: "Leads", icon: UserPlus },
+  { href: "/activity", label: "Activity", icon: Activity },
 ];
 
 export function Sidebar({ profile }: { profile: Profile }) {
