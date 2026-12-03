@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { DEAL_STAGES, getStageColor } from "@/types/database";
 import { formatDate } from "@/lib/utils";
+import { DailyNoteCard } from "@/components/dashboard/daily-note-card";
 import {
   Handshake,
   CheckSquare,
@@ -262,6 +263,7 @@ export default async function DashboardPage() {
         </Card>
 
         <div className="space-y-6">
+          <DailyNoteCard />
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Tasks Due Soon</CardTitle>

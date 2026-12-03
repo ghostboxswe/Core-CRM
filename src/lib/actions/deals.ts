@@ -94,16 +94,19 @@ export async function logDealCall(
   }
 ) {
   const supabase = await createClient();
-  const { data: deal, error: fetchError } = await supabase
-    .from("deals")
-    .select("notes")
-    .eq("id", dealId)
-    .single();
-  if (fetchError || !deal) return { error: "Deal not found" };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Not authenticated" };
 
-  const block = `\n\n— Call logged ${data.timestampLabel} (${data.outcome}) —\n${data.note}`;
+  const { error: noteError } = await supabase.from("deal_notes").insert({
+    deal_id: dealId,
+    author_id: user.id,
+    body: `Call · ${data.outcome} · ${data.timestampLabel}\n${data.note}`,
+  });
+  if (noteError) return { error: noteError.message };
+
   const update: Record<string, unknown> = {
-    notes: `${deal.notes ?? ""}${block}`,
     last_contacted: new Date().toISOString().slice(0, 10),
   };
   if (data.next_step) update.next_step = data.next_step;

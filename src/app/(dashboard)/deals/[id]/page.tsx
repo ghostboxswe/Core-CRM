@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DealForm } from "@/components/deals/deal-form";
 import { LogCallButton } from "@/components/deals/log-call-button";
+import { DealNotes } from "@/components/deals/deal-notes";
 import { getStageColor, getStageLabel, type DealContact } from "@/types/database";
 import { formatDate } from "@/lib/utils";
 import { ArrowLeft, Mail, Phone } from "lucide-react";
@@ -18,6 +19,7 @@ export default async function DealDetailPage({
 }) {
   const { id } = await params;
   const supabase = await createClient();
+  const profile = await getCurrentProfile();
 
   const [{ data: deal }, { data: agents }, { data: contacts }] =
     await Promise.all([
@@ -34,13 +36,20 @@ export default async function DealDetailPage({
 
   if (!deal) notFound();
 
-  const { data: activity } = await supabase
-    .from("activity_log")
-    .select("*, user:profiles(first_name, last_name)")
-    .eq("entity_type", "deal")
-    .eq("entity_id", id)
-    .order("created_at", { ascending: false })
-    .limit(10);
+  const [{ data: activity }, { data: notes }] = await Promise.all([
+    supabase
+      .from("activity_log")
+      .select("*, user:profiles(first_name, last_name)")
+      .eq("entity_type", "deal")
+      .eq("entity_id", id)
+      .order("created_at", { ascending: false })
+      .limit(10),
+    supabase
+      .from("deal_notes")
+      .select("*, author:profiles(first_name, last_name)")
+      .eq("deal_id", id)
+      .order("created_at", { ascending: true }),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -143,6 +152,22 @@ export default async function DealDetailPage({
                     </li>
                   ))}
                 </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Notes</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {profile && (
+                <DealNotes
+                  dealId={deal.id}
+                  notes={notes ?? []}
+                  currentUserId={profile.id}
+                  isAdmin={profile.role === "admin"}
+                />
               )}
             </CardContent>
           </Card>
