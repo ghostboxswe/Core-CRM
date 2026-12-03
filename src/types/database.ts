@@ -187,6 +187,24 @@ export const LEAD_STATUSES: { value: LeadStatus; label: string }[] = [
   { value: "lost", label: "Lost" },
 ];
 
+export const CLOSE_REASONS: Record<"closed_won" | "closed_lost", string[]> = {
+  closed_won: [
+    "Great product fit",
+    "Competitive win",
+    "Referral",
+    "Expanded existing customer",
+    "Other",
+  ],
+  closed_lost: [
+    "Price",
+    "Chose competitor",
+    "No budget",
+    "No decision / went dark",
+    "Not a fit",
+    "Other",
+  ],
+};
+
 export const DEAL_CONTACT_ROLES: { value: DealContactRole; label: string }[] = [
   { value: "signer", label: "Signer" },
   { value: "point_person", label: "Point person" },

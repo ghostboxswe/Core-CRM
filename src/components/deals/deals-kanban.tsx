@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   DndContext,
   DragOverlay,
@@ -19,7 +20,29 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { updateDealStage } from "@/lib/actions/deals";
 import { Badge } from "@/components/ui/badge";
-import { DEAL_STAGES, getStageColor, getStageLabel } from "@/types/database";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  CLOSE_REASONS,
+  DEAL_STAGES,
+  getStageColor,
+  getStageLabel,
+} from "@/types/database";
 import type { Deal, DealStage } from "@/types/database";
 import { toast } from "sonner";
 
@@ -104,8 +127,16 @@ function StageColumn({
 }
 
 export function DealsKanban({ deals }: { deals: Deal[] }) {
+  const router = useRouter();
   const [items, setItems] = useState(deals);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [pendingClose, setPendingClose] = useState<{
+    dealId: string;
+    stage: "closed_won" | "closed_lost";
+    orgName: string;
+  } | null>(null);
+  const [closeReason, setCloseReason] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
@@ -131,6 +162,16 @@ export function DealsKanban({ deals }: { deals: Deal[] }) {
     const deal = items.find((d) => d.id === dealId);
     if (!deal || deal.stage === newStage) return;
 
+    if (newStage === "closed_won" || newStage === "closed_lost") {
+      setCloseReason("");
+      setPendingClose({
+        dealId,
+        stage: newStage,
+        orgName: deal.organization?.name ?? "this deal",
+      });
+      return;
+    }
+
     setItems((prev) =>
       prev.map((d) => (d.id === dealId ? { ...d, stage: newStage } : d))
     );
@@ -142,6 +183,29 @@ export function DealsKanban({ deals }: { deals: Deal[] }) {
     } else {
       toast.success(`Moved to ${getStageLabel(newStage)}`);
     }
+  }
+
+  async function confirmClose() {
+    if (!pendingClose) return;
+    const { dealId, stage } = pendingClose;
+    setSaving(true);
+    setItems((prev) =>
+      prev.map((d) => (d.id === dealId ? { ...d, stage } : d))
+    );
+    const result = await updateDealStage(
+      dealId,
+      stage,
+      closeReason || undefined
+    );
+    setSaving(false);
+    if ("error" in result && result.error) {
+      toast.error(result.error);
+      setItems(deals);
+    } else {
+      toast.success(`Moved to ${getStageLabel(stage)}`);
+      router.refresh();
+    }
+    setPendingClose(null);
   }
 
   const activeDeal = activeId ? items.find((d) => d.id === activeId) : null;
@@ -168,6 +232,61 @@ export function DealsKanban({ deals }: { deals: Deal[] }) {
           </div>
         ) : null}
       </DragOverlay>
+      <Dialog
+        open={!!pendingClose}
+        onOpenChange={(v) => !v && !saving && setPendingClose(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {pendingClose?.stage === "closed_won"
+                ? "Mark as Closed Won?"
+                : "Mark as Closed Lost?"}
+            </DialogTitle>
+            <DialogDescription>
+              {pendingClose?.orgName} will move to{" "}
+              {pendingClose ? getStageLabel(pendingClose.stage) : ""}. Pick a
+              reason for the report.
+            </DialogDescription>
+          </DialogHeader>
+          {pendingClose && (
+            <div className="space-y-2">
+              <Label>
+                {pendingClose.stage === "closed_won"
+                  ? "Win reason"
+                  : "Loss reason"}
+              </Label>
+              <Select
+                value={closeReason}
+                onValueChange={(v) => v && setCloseReason(v)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select a reason" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CLOSE_REASONS[pendingClose.stage].map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {r}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setPendingClose(null)}
+              disabled={saving}
+            >
+              Cancel
+            </Button>
+            <Button onClick={confirmClose} disabled={saving}>
+              {saving ? "Saving..." : "Confirm"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DndContext>
   );
 }

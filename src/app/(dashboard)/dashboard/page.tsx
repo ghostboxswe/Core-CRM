@@ -12,6 +12,7 @@ import {
   Calendar,
   UserPlus,
   ArrowRight,
+  AlertTriangle,
 } from "lucide-react";
 
 export default async function DashboardPage() {
@@ -19,7 +20,11 @@ export default async function DashboardPage() {
   const profile = await getCurrentProfile();
   const isAdmin = profile?.role === "admin";
 
-  let dealsQuery = supabase.from("deals").select("stage");
+  let dealsQuery = supabase
+    .from("deals")
+    .select(
+      "id, stage, next_step_due, last_contacted, updated_at, organization:organizations(name)"
+    );
   let tasksQuery = supabase
     .from("tasks")
     .select("*, assignee:profiles!tasks_assigned_to_fkey(first_name, last_name)")
@@ -72,6 +77,33 @@ export default async function DashboardPage() {
     day: "numeric",
   });
   const totalDeals = deals?.length ?? 0;
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const openDeals =
+    deals?.filter((d) => !d.stage.startsWith("closed")) ?? [];
+  const overdueDeals = openDeals.filter(
+    (d) => d.next_step_due && d.next_step_due < todayStr
+  );
+  const overdueIds = new Set(overdueDeals.map((d) => d.id));
+  const staleDeals = openDeals.filter((d) => {
+    if (overdueIds.has(d.id)) return false;
+    const ref = d.last_contacted ?? d.updated_at?.slice(0, 10);
+    if (!ref) return false;
+    const days = Math.floor(
+      (Date.parse(todayStr) - Date.parse(ref)) / 86_400_000
+    );
+    return days >= 7;
+  });
+  const attentionDeals = [...overdueDeals, ...staleDeals];
+
+  function daysSince(dateStr: string) {
+    return Math.max(
+      0,
+      Math.floor(
+        (Date.parse(todayStr) - Date.parse(dateStr)) / 86_400_000
+      )
+    );
+  }
 
   const stats = [
     {
@@ -149,6 +181,50 @@ export default async function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      {attentionDeals.length > 0 && (
+        <Card className="border-amber-800/60 bg-amber-950/20">
+          <CardHeader className="flex flex-row items-center gap-2">
+            <AlertTriangle className="h-5 w-5 text-amber-400" />
+            <CardTitle className="text-base text-amber-200">
+              Needs Attention ({attentionDeals.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {attentionDeals.map((d) => {
+                const overdue = overdueIds.has(d.id);
+                const ref = overdue
+                  ? d.next_step_due!
+                  : (d.last_contacted ?? d.updated_at!.slice(0, 10));
+                return (
+                  <li key={d.id}>
+                    <Link
+                      href={`/deals/${d.id}`}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-amber-900/50 bg-card/60 px-3 py-2 transition-colors hover:border-amber-600/60"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">
+                          {(d.organization as { name?: string } | null)?.name ??
+                            "Deal"}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {overdue
+                            ? `Follow-up overdue by ${daysSince(d.next_step_due!)}d`
+                            : `No contact in ${daysSince(ref)}d`}
+                        </p>
+                      </div>
+                      <Badge className={getStageColor(d.stage)}>
+                        {d.stage.replace(/_/g, " ")}
+                      </Badge>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  CLOSE_REASONS,
   DEAL_CONTACT_ROLES,
   DEAL_STAGES,
   type Deal,
@@ -56,6 +57,7 @@ export function DealForm({
     deal?.assigned_agent_id ?? defaultAgentId ?? ""
   );
   const [stage, setStage] = useState<DealStage>(deal?.stage ?? "prospect");
+  const [closeReason, setCloseReason] = useState("");
   const [contactRoles, setContactRoles] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
     deal?.deal_contacts?.forEach((dc) => {
@@ -97,7 +99,13 @@ export function DealForm({
     };
 
     if (deal) {
-      const result = await updateDeal(deal.id, payload);
+      const result = await updateDeal(
+        deal.id,
+        payload,
+        stage.startsWith("closed") && closeReason
+          ? { close_reason: closeReason }
+          : undefined
+      );
       if ("error" in result && result.error) toast.error(result.error);
       else {
         for (const role of DEAL_CONTACT_ROLES) {
@@ -222,6 +230,26 @@ export function DealForm({
           </Select>
         </div>
       </div>
+
+      {(stage === "closed_won" || stage === "closed_lost") && (
+        <div className="space-y-2 rounded-lg border border-border p-4">
+          <Label>
+            {stage === "closed_won" ? "Win reason" : "Loss reason"}
+          </Label>
+          <Select value={closeReason} onValueChange={(v) => v && setCloseReason(v)}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Select a reason" />
+            </SelectTrigger>
+            <SelectContent>
+              {CLOSE_REASONS[stage].map((r) => (
+                <SelectItem key={r} value={r}>
+                  {r}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       <div className="space-y-2">
         <Label htmlFor="notes">Notes / Summary</Label>

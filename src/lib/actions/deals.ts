@@ -53,7 +53,8 @@ export async function updateDeal(
     last_contacted: string;
     barriers: string;
     ideal_close_date: string;
-  }>
+  }>,
+  activityExtra?: Record<string, unknown>
 ) {
   if (data.assigned_agent_id) {
     const licensedError = await validateLicensedAssignment(data.assigned_agent_id);
@@ -63,15 +64,23 @@ export async function updateDeal(
   const supabase = await createClient();
   const { error } = await supabase.from("deals").update(data).eq("id", id);
   if (error) return { error: error.message };
-  await logActivity("deal", id, "updated", data);
+  await logActivity("deal", id, "updated", { ...data, ...activityExtra });
   revalidatePath("/deals");
   revalidatePath(`/deals/${id}`);
   revalidatePath("/dashboard");
   return { success: true };
 }
 
-export async function updateDealStage(id: string, stage: DealStage) {
-  return updateDeal(id, { stage });
+export async function updateDealStage(
+  id: string,
+  stage: DealStage,
+  closeReason?: string
+) {
+  return updateDeal(
+    id,
+    { stage },
+    closeReason ? { close_reason: closeReason } : undefined
+  );
 }
 
 export async function logDealCall(
