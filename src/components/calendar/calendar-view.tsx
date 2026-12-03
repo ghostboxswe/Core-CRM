@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -7,11 +8,14 @@ import interactionPlugin from "@fullcalendar/interaction";
 import type { CalendarEvent } from "@/types/database";
 
 export function CalendarView({ events }: { events: CalendarEvent[] }) {
+  const router = useRouter();
+
   const fcEvents = events.map((e) => ({
     id: e.id,
     title: e.title,
     start: e.start_at,
     end: e.end_at,
+    extendedProps: { dealId: e.deal_id },
   }));
 
   return (
@@ -27,6 +31,16 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
         events={fcEvents}
         height="auto"
         eventDisplay="block"
+        nowIndicator
+        eventClick={(info) => {
+          const dealId = info.event.extendedProps.dealId as string | null;
+          if (dealId) router.push(`/deals/${dealId}`);
+        }}
+        eventDidMount={(info) => {
+          if (info.event.extendedProps.dealId) {
+            info.el.style.cursor = "pointer";
+          }
+        }}
       />
     </div>
   );

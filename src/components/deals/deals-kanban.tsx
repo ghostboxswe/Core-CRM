@@ -38,7 +38,7 @@ function DealCard({ deal }: { deal: Deal }) {
       style={style}
       {...attributes}
       {...listeners}
-      className="cursor-grab rounded-lg border border-border bg-card p-3 shadow-sm active:cursor-grabbing"
+      className="cursor-grab rounded-lg border border-border bg-card p-3 shadow-sm transition-colors hover:border-brand-teal/40 active:cursor-grabbing"
     >
       <Link
         href={`/deals/${deal.id}`}
@@ -50,6 +50,11 @@ function DealCard({ deal }: { deal: Deal }) {
         {deal.next_step && (
           <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
             {deal.next_step}
+          </p>
+        )}
+        {deal.next_step_due && (
+          <p className="mt-1 text-[11px] font-medium text-brand-teal-muted">
+            Due {deal.next_step_due}
           </p>
         )}
       </Link>
@@ -85,6 +90,13 @@ function StageColumn({
           {deals.map((deal) => (
             <DealCard key={deal.id} deal={deal} />
           ))}
+          {deals.length === 0 && (
+            <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-border/60 p-4">
+              <p className="text-center text-xs text-muted-foreground/60">
+                Drop deals here
+              </p>
+            </div>
+          )}
         </div>
       </SortableContext>
     </div>

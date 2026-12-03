@@ -62,14 +62,52 @@ export default async function DashboardPage() {
       e.title.toLowerCase().includes("demo")
     ).length ?? 0;
 
+  const firstName = profile?.first_name || "there";
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const today = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+  const totalDeals = deals?.length ?? 0;
+
+  const stats = [
+    {
+      label: "Active Deals",
+      value: deals?.filter((d) => !d.stage.startsWith("closed")).length ?? 0,
+      icon: Handshake,
+      href: "/deals",
+    },
+    {
+      label: "Open Tasks",
+      value: openTasks,
+      icon: CheckSquare,
+      href: "/tasks",
+    },
+    {
+      label: "Upcoming Demos",
+      value: upcomingDemos,
+      icon: Calendar,
+      href: "/calendar",
+    },
+    {
+      label: "Active Leads",
+      value: leadCount ?? 0,
+      icon: UserPlus,
+      href: "/leads",
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="page-title">Dashboard</h1>
-          <p className="page-subtitle">
-            Pipeline overview and today&apos;s priorities
-          </p>
+          <h1 className="page-title">
+            {greeting}, {firstName}
+          </h1>
+          <p className="page-subtitle">{today}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/deals/new" className={cn(buttonVariants(), "h-11")}>
@@ -88,55 +126,28 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Active Deals
-            </CardTitle>
-            <Handshake className="h-4 w-4 text-brand-teal" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">
-              {deals?.filter((d) => !d.stage.startsWith("closed")).length ?? 0}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Open Tasks
-            </CardTitle>
-            <CheckSquare className="h-4 w-4 text-brand-teal-muted" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{openTasks}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Upcoming Demos
-            </CardTitle>
-            <Calendar className="h-4 w-4 text-brand-teal" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{upcomingDemos}</p>
-            {upcomingDemos === 0 && (
-              <p className="mt-1 text-xs text-muted-foreground">No upcoming demos</p>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Active Leads
-            </CardTitle>
-            <UserPlus className="h-4 w-4 text-brand-teal-muted" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{leadCount ?? 0}</p>
-          </CardContent>
-        </Card>
+        {stats.map((stat) => (
+          <Link key={stat.label} href={stat.href} className="group">
+            <Card className="h-full transition-all group-hover:border-brand-teal/50 group-hover:shadow-lg group-hover:shadow-brand-teal/5">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  {stat.label}
+                </CardTitle>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-teal/10 text-brand-teal transition-colors group-hover:bg-brand-teal/20">
+                  <stat.icon className="h-4 w-4" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-bold tabular-nums">{stat.value}</p>
+                {stat.label === "Upcoming Demos" && stat.value === 0 && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    No upcoming demos
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </Link>
+        ))}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -145,19 +156,32 @@ export default async function DashboardPage() {
             <CardTitle>Pipeline by Stage</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {stageCounts.map((stage) => (
-              <div
-                key={stage.value}
-                className="flex items-center justify-between rounded-lg border border-border px-3 py-2"
-              >
-                <div className="flex items-center gap-2">
-                  <Badge className={getStageColor(stage.value)}>
-                    {stage.label}
-                  </Badge>
+            {stageCounts.map((stage) => {
+              const pct = totalDeals
+                ? Math.round((stage.count / totalDeals) * 100)
+                : 0;
+              return (
+                <div
+                  key={stage.value}
+                  className="rounded-lg border border-border px-3 py-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge className={getStageColor(stage.value)}>
+                      {stage.label}
+                    </Badge>
+                    <span className="text-sm font-semibold tabular-nums">
+                      {stage.count}
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-brand-teal transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
                 </div>
-                <span className="text-lg font-semibold">{stage.count}</span>
-              </div>
-            ))}
+              );
+            })}
           </CardContent>
         </Card>
 
