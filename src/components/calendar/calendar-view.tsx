@@ -7,7 +7,13 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import type { CalendarEvent } from "@/types/database";
 
-export function CalendarView({ events }: { events: CalendarEvent[] }) {
+export function CalendarView({
+  events,
+  onDateClick,
+}: {
+  events: CalendarEvent[];
+  onDateClick?: (date: Date) => void;
+}) {
   const router = useRouter();
 
   const fcEvents = events.map((e) => ({
@@ -32,6 +38,7 @@ export function CalendarView({ events }: { events: CalendarEvent[] }) {
         height="auto"
         eventDisplay="block"
         nowIndicator
+        dateClick={onDateClick ? (info) => onDateClick(info.date) : undefined}
         eventClick={(info) => {
           const dealId = info.event.extendedProps.dealId as string | null;
           if (dealId) router.push(`/deals/${dealId}`);

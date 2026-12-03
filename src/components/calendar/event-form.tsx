@@ -18,16 +18,39 @@ import { toast } from "sonner";
 
 type Agent = { id: string; first_name: string; last_name: string };
 
+function toDateInput(d: Date) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function toTimeInput(d: Date) {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 export function EventForm({
   agents,
   defaultAgentId,
+  initialStart,
 }: {
   agents: Agent[];
   defaultAgentId?: string;
+  initialStart: Date;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [agentId, setAgentId] = useState(defaultAgentId ?? "");
+
+  const start = new Date(initialStart);
+  if (start.getHours() === 0 && start.getMinutes() === 0) {
+    start.setHours(9, 0, 0, 0);
+  }
+  const end = new Date(start.getTime() + 60 * 60 * 1000);
+  const defaultStartDate = toDateInput(start);
+  const defaultStartTime = toTimeInput(start);
+  const defaultEndDate = toDateInput(end);
+  const defaultEndTime = toTimeInput(end);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -79,19 +102,19 @@ export function EventForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="start_date">Start Date</Label>
-          <Input id="start_date" name="start_date" type="date" required className="h-11" />
+          <Input id="start_date" name="start_date" type="date" required defaultValue={defaultStartDate} className="h-11" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="start_time">Start Time</Label>
-          <Input id="start_time" name="start_time" type="time" defaultValue="09:00" className="h-11" />
+          <Input id="start_time" name="start_time" type="time" defaultValue={defaultStartTime} className="h-11" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="end_date">End Date</Label>
-          <Input id="end_date" name="end_date" type="date" className="h-11" />
+          <Input id="end_date" name="end_date" type="date" defaultValue={defaultEndDate} className="h-11" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="end_time">End Time</Label>
-          <Input id="end_time" name="end_time" type="time" defaultValue="10:00" className="h-11" />
+          <Input id="end_time" name="end_time" type="time" defaultValue={defaultEndTime} className="h-11" />
         </div>
       </div>
       <div className="space-y-2">

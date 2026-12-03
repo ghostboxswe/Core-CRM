@@ -1,7 +1,5 @@
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CalendarView } from "@/components/calendar/calendar-view";
-import { EventForm } from "@/components/calendar/event-form";
+import { CalendarSection } from "@/components/calendar/calendar-section";
 
 export default async function CalendarPage() {
   const supabase = await createClient();
@@ -47,16 +45,11 @@ export default async function CalendarPage() {
         </div>
       )}
 
-      <CalendarView events={events ?? []} />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Add Event</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <EventForm agents={agents ?? []} defaultAgentId={profile?.id} />
-        </CardContent>
-      </Card>
+      <CalendarSection
+        events={events ?? []}
+        agents={agents ?? []}
+        defaultAgentId={profile?.id}
+      />
     </div>
   );
 }
